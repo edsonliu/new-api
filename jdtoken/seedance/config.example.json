@@ -108,6 +108,60 @@
           ]
         }
       }
+    },
+    {
+      "name": "seedance-oiioii",
+      "channel_id": 11,
+      "provider": "oiioii",
+      "store_types": [
+        "Image",
+        "Video",
+        "Audio"
+      ],
+      "models": {
+        "doubao-seedance-2-0-260128": {
+          "upstream_model": "doubao-seedance-2-0-260128",
+          "reference_types": [
+            "Image",
+            "Video",
+            "Audio"
+          ]
+        },
+        "doubao-seedance-2-0-fast-260128": {
+          "upstream_model": "doubao-seedance-2-0-fast-260128",
+          "reference_types": [
+            "Image",
+            "Video",
+            "Audio"
+          ]
+        },
+        "doubao-seedance-2-0-mini-260615": {
+          "upstream_model": "doubao-seedance-2-0-mini-260615",
+          "reference_types": [
+            "Image",
+            "Video",
+            "Audio"
+          ]
+        },
+        "doubao-seedance-2-5-260628": {
+          "upstream_model": "doubao-seedance-2-5-260628",
+          "reference_types": [
+            "Image",
+            "Video",
+            "Audio"
+          ],
+          "draft": true,
+          "draft_upgrade": true
+        },
+        "doubao-seedance-2-5-flash-261115": {
+          "upstream_model": "doubao-seedance-2-5-flash-261115",
+          "reference_types": [
+            "Image",
+            "Video",
+            "Audio"
+          ]
+        }
+      }
     }
   ]
 }

@@ -116,6 +116,11 @@ func AssetAction(ctx context.Context, b Binding, ch *model.Channel, action strin
 	if b.Provider == "mobilecloud" {
 		path = "/"
 	}
+	if b.Provider == "oiioii" {
+		// OiiOii exposes the Ark-style Action API at the API root rather than
+		// the provider-specific /api/v3/assets/ path used by Lingxi.
+		path = "/"
+	}
 	if b.Provider == "shujubao" {
 		path = "/v1/api/assets/"
 	}

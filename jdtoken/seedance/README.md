@@ -165,3 +165,9 @@ POST /doubao/api/v3/contents/generations/tasks
 部署前备份数据库和 JDOTOKENSeedance 配置。回退旧镜像前必须先移除新增 shujubao 绑定并处理其在途请求，保留原有三个绑定原样；旧版本不能解析新 provider，若保留新配置会影响整个能力配置加载。新增表与列保留，不恢复旧数据库覆盖交易。回退后新数据宝资产/真人会话暂停服务，不能改绑到其他渠道。应用发布遵循 Git tag 流程，只有完成发布和独立绑定启用后才可对外宣称生效。
 
 设计参考 [OWASP ASVS 5.0.0](https://github.com/OWASP/ASVS/releases/tag/v5.0.0)：v5.0.0-8.2.1（功能授权）、8.2.2（对象归属）、14.2.7（过期凭据清理）、14.3.2（no-store）与 Authentication、Session Management Cheat Sheets；这里的真人会话用于素材归属，未变更站点登录。重点控制包括所有者查询、模型/账号二次校验、令牌摘要索引、唯一组归属、回调 URL 限制、30 分钟到期及 no-store；测试结果不构成全站 ASVS 合规声明。
+
+## OiiOii 渠道适配
+
+`provider: oiioii` 用于将 OiiOii Super2 作为 JDOTOKEN 的一个 Seedance 渠道。视频生成、查询和计费继续复用 `doubao` 任务插件；渠道类型使用 `TaskPlugin`，插件绑定 `doubao`，Base URL 为 `https://api.oiioii.tv`。OiiOii 的素材 Action 使用 API 根路径 `/?Action=...&Version=2024-01-01`，由 provider 适配器处理，客户端仍使用本站 `/doubao/api/v3/assets/` 入口。
+
+模型映射必须使用 OiiOii 实际支持的完整模型 ID：`doubao-seedance-2-0-260128`、`doubao-seedance-2-0-fast-260128`、`doubao-seedance-2-0-mini-260615`、`doubao-seedance-2-5-260628` 和 `doubao-seedance-2-5-flash-261115`。OiiOii Key 只保存于渠道配置，不写入代码、日志或文档。真人认证、回调和审核原因查询在完成独立上游验收前不通过该 provider 自动开放。
