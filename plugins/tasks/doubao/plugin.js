@@ -342,13 +342,10 @@ function trimmed(value) {
 // Another New API gateway serves the Ark wire format only on this plugin's
 // prefixed native routes; Ark itself serves the unprefixed paths.
 function apiRoot(ctx) {
+  if (ctx.upstream && ctx.upstream.kind === "new_api") return ctx.baseUrl + "/doubao/api/v3";
+  // Only Tianyi replaces the Ark prefix. Other vendors may use /v1 as a base path.
   const base = String(ctx.baseUrl || "").replace(/\/$/, "");
-  if (base.endsWith("/v1")) return base;
-  return base + (ctx.upstream && ctx.upstream.kind === "new_api" ? "/doubao" : "");
-}
-
-function apiPath(ctx, path) {
-  return apiRoot(ctx) + (String(ctx.baseUrl || "").replace(/\/$/, "").endsWith("/v1") ? path.replace(/^\/api\/v3/, "") : path);
+  return base === "https://ai.ctaigw.cn/v1" ? base : ctx.baseUrl + "/api/v3";
 }
 
 function objectValue(value, name) {
@@ -806,7 +803,7 @@ export function buildSubmitRequest(ctx) {
   if (imageTask(ctx)) {
     const converted = convertImage(ctx);
     return {
-      url: apiPath(ctx, "/api/v3/images/generations"),
+      url: apiRoot(ctx) + "/images/generations",
       method: "POST",
       headers: { "Content-Type": "application/json", Accept: "application/json", Authorization: "Bearer " + ctx.apiKey },
       body: converted.body,
@@ -832,7 +829,7 @@ export function buildSubmitRequest(ctx) {
   if (seconds > 0 || seconds === -1) body.duration = seconds;
   body.model = ctx.upstreamModel || body.model;
   return {
-    url: apiPath(ctx, "/api/v3/contents/generations/tasks"),
+    url: apiRoot(ctx) + "/contents/generations/tasks",
     method: "POST",
     headers: { "Content-Type": "application/json", Accept: "application/json", Authorization: "Bearer " + ctx.apiKey },
     body: body,
@@ -905,7 +902,7 @@ export function extractUsageOnSubmit(ctx, body) {
 
 export function buildQueryRequest(ctx) {
   return {
-    url: apiPath(ctx, "/api/v3/contents/generations/tasks") + "/" + ctx.taskId,
+    url: apiRoot(ctx) + "/contents/generations/tasks/" + ctx.taskId,
     method: "GET",
     headers: { Accept: "application/json", "Content-Type": "application/json", Authorization: "Bearer " + ctx.apiKey },
   };

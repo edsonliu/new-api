@@ -316,6 +316,11 @@ func TestMaterialCRUDIsolationRoutingAndIdempotency(t *testing.T) {
 			cfg.Bindings[0].Provider = tc.provider
 			setConfig(t, cfg)
 			provider := newProvider(t, ch, tc.path)
+			if tc.provider == "ctyun" {
+				base := ch.GetBaseURL() + "/v1"
+				ch.BaseURL = &base
+				require.NoError(t, model.DB.Model(ch).Update("base_url", base).Error)
+			}
 			code, out := action(t, r, "CreateAssetGroup", map[string]any{"Service": "primary", "Name": "group"}, "g1", false)
 			gid := resultID(t, code, out)
 			code, out = action(t, r, "CreateAssetGroup", map[string]any{"Service": "primary", "Name": "group"}, "g1", false)

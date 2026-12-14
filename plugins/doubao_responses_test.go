@@ -58,22 +58,42 @@ func TestDoubaoResponsesProtocol(t *testing.T) {
 
 func TestDoubaoTianyiBaseURLUsesV1ArkRoutes(t *testing.T) {
 	_, plugin := newDoubaoPlugin(t)
-	value, err := plugin.Engine.Call(t.Context(), "buildSubmitRequest", map[string]any{
+	driver := map[string]any{
 		"upstreamModel": "cdance2.0-0807",
 		"model":         "doubao-seedance-2-0-260128",
 		"action":        "text_to_video",
 		"requestBody": map[string]any{
 			"model":    "doubao-seedance-2-0-260128",
-			"content": []any{map[string]any{"type": "text", "text": "a blue bird"}},
-			"duration": 4,
+			"prompt":   "a blue bird",
+			"seconds":  4,
+			"metadata": map[string]any{"generate_audio": false, "resolution": "480p"},
 		},
-		"baseUrl": "https://ai.ctaigw.cn/v1",
-		"apiKey":  "k",
-	})
-	require.NoError(t, err)
-	descriptor := alibabaObject(t, value)
-	assert.Equal(t, "https://ai.ctaigw.cn/v1/contents/generations/tasks", descriptor["url"])
-	assert.Equal(t, "cdance2.0-0807", descriptor["body"].(map[string]any)["model"])
+		"apiKey": "k",
+	}
+	for _, tc := range []struct{ base, kind, prefix string }{
+		{"https://ai.ctaigw.cn/v1", "vendor", "https://ai.ctaigw.cn/v1"},
+		{"https://ai.ctaigw.cn/v1/", "vendor", "https://ai.ctaigw.cn/v1"},
+		{"https://api.oiioii.tv", "vendor", "https://api.oiioii.tv/api/v3"},
+		{"https://other.example/v1", "vendor", "https://other.example/v1/api/v3"},
+		{"https://gateway.example/v1", "new_api", "https://gateway.example/v1/doubao/api/v3"},
+	} {
+		driver["baseUrl"] = tc.base
+		driver["upstream"] = map[string]any{"kind": tc.kind}
+		value, err := plugin.Engine.Call(t.Context(), "buildSubmitRequest", driver)
+		require.NoError(t, err)
+		descriptor := alibabaObject(t, value)
+		want := tc.prefix + "/contents/generations/tasks"
+		assert.Equal(t, want, descriptor["url"])
+		body := descriptor["body"].(map[string]any)
+		assert.Equal(t, "cdance2.0-0807", body["model"])
+		assert.Equal(t, false, body["generate_audio"])
+		assert.Equal(t, float64(4), body["duration"])
+		query, err := plugin.Engine.Call(t.Context(), "buildQueryRequest", map[string]any{
+			"baseUrl": tc.base, "upstream": driver["upstream"], "taskId": "cgt-123", "apiKey": "k",
+		})
+		require.NoError(t, err)
+		assert.Equal(t, want+"/cgt-123", alibabaObject(t, query)["url"])
+	}
 }
 
 func newDoubaoPlugin(t *testing.T) (*jsplugin.Registry, *jsplugin.LoadedPlugin) {
