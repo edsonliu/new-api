@@ -171,3 +171,11 @@ POST /doubao/api/v3/contents/generations/tasks
 `provider: oiioii` 用于将 OiiOii Super2 作为 JDOTOKEN 的一个 Seedance 渠道。视频生成、查询和计费继续复用 `doubao` 任务插件；渠道类型使用 `TaskPlugin`，插件绑定 `doubao`，Base URL 为 `https://api.oiioii.tv`。OiiOii 的素材 Action 使用 API 根路径 `/?Action=...&Version=2024-01-01`，由 provider 适配器处理，客户端仍使用本站 `/doubao/api/v3/assets/` 入口。
 
 模型映射必须使用 OiiOii 实际支持的完整模型 ID：`doubao-seedance-2-0-260128`、`doubao-seedance-2-0-fast-260128`、`doubao-seedance-2-0-mini-260615`、`doubao-seedance-2-5-260628` 和 `doubao-seedance-2-5-flash-261115`。OiiOii Key 只保存于渠道配置，不写入代码、日志或文档。真人认证、回调和审核原因查询在完成独立上游验收前不通过该 provider 自动开放。
+
+## 天翼云边缘 AI 网关渠道适配
+
+`provider: ctyun` 用于接入中国电信天翼云边缘 AI 网关。视频任务使用任务插件的 `/v1/contents/generations/tasks` 和查询接口，渠道 Base URL 设置为 `https://ai.ctaigw.cn/v1`。素材 Action 接口位于网关根路径，provider 会自动去除 Base URL 的 `/v1` 后访问 `/?Action=...&Version=2024-01-01`，客户端继续使用本站 `/doubao/api/v3/assets/` 入口。
+
+文档中的 0807 模型映射为以下平台公开模型。`doubao-seedance-2-0-260128` 对应 `cdance2.0-0807`，`doubao-seedance-2-0-fast-260128` 对应 `cdance2.0-fast-0807`，`doubao-seedance-2-0-mini-260615` 对应 `cdance2.0-mini-0807`，`doubao-seedance-2-5-260628` 对应 `cdance2.5-0807`。0813 的 `cdance2.0-0813` 应在单独配置价格和模型绑定后开放。
+
+天翼云的素材接口支持 Image、Video、Audio，输入为公网 URL。文档说明任务取消和删除暂不支持，因此该渠道绑定中的 `cancel` 保持关闭。真人、虚拟人像和素材引用由上游网关负责校验。

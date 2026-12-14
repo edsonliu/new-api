@@ -64,7 +64,7 @@ func LoadConfig() (Config, error) {
 	seen := map[string]bool{}
 	channels := map[int]bool{}
 	for _, b := range cfg.Bindings {
-		if !bindingName.MatchString(b.Name) || seen[b.Name] || channels[b.ChannelID] || b.ChannelID <= 0 || !slices.Contains([]string{"lingxi", "mobilecloud", "sdgo", "shujubao", "oiioii"}, b.Provider) {
+		if !bindingName.MatchString(b.Name) || seen[b.Name] || channels[b.ChannelID] || b.ChannelID <= 0 || !slices.Contains([]string{"lingxi", "mobilecloud", "sdgo", "shujubao", "oiioii", "ctyun"}, b.Provider) {
 			return Config{}, errors.New("invalid seedance binding")
 		}
 		if b.RealPersonVerification && b.Provider != "shujubao" {

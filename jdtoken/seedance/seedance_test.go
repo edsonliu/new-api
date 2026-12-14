@@ -249,7 +249,7 @@ func newProvider(t *testing.T, ch *model.Channel, path string) *assetFixture {
 }
 
 func TestGetAssetFailureDetails(t *testing.T) {
-	for _, provider := range []struct{ name, path string }{{"lingxi", "/api/v3/assets/"}, {"mobilecloud", "/"}, {"shujubao", "/v1/api/assets/"}, {"oiioii", "/"}} {
+	for _, provider := range []struct{ name, path string }{{"lingxi", "/api/v3/assets/"}, {"mobilecloud", "/"}, {"shujubao", "/v1/api/assets/"}, {"oiioii", "/"}, {"ctyun", "/"}} {
 		t.Run(provider.name, func(t *testing.T) {
 			r, ch := setupFeature(t)
 			cfg, err := LoadConfig()
@@ -308,7 +308,7 @@ func TestGetAssetFailureDetails(t *testing.T) {
 }
 
 func TestMaterialCRUDIsolationRoutingAndIdempotency(t *testing.T) {
-	for _, tc := range []struct{ provider, path string }{{"lingxi", "/api/v3/assets/"}, {"mobilecloud", "/"}, {"shujubao", "/v1/api/assets/"}, {"oiioii", "/"}} {
+	for _, tc := range []struct{ provider, path string }{{"lingxi", "/api/v3/assets/"}, {"mobilecloud", "/"}, {"shujubao", "/v1/api/assets/"}, {"oiioii", "/"}, {"ctyun", "/"}} {
 		t.Run(tc.provider, func(t *testing.T) {
 			r, ch := setupFeature(t)
 			cfg, err := LoadConfig()

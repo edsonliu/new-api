@@ -30,6 +30,10 @@ func Call(ctx context.Context, ch *model.Channel, method, path string, payload a
 }
 
 func callProvider(ctx context.Context, ch *model.Channel, method, path string, payload any, shujubao bool) (map[string]any, error) {
+	return callProviderBase(ctx, ch, ch.GetBaseURL(), method, path, payload, shujubao)
+}
+
+func callProviderBase(ctx context.Context, ch *model.Channel, baseURL, method, path string, payload any, shujubao bool) (map[string]any, error) {
 	var body []byte
 	var err error
 	if payload != nil {
@@ -40,7 +44,7 @@ func callProvider(ctx context.Context, ch *model.Channel, method, path string, p
 	}
 	ctx, cancel := context.WithTimeout(ctx, 30*time.Second)
 	defer cancel()
-	req, err := http.NewRequestWithContext(ctx, method, strings.TrimRight(ch.GetBaseURL(), "/")+path, bytes.NewReader(body))
+	req, err := http.NewRequestWithContext(ctx, method, strings.TrimRight(baseURL, "/")+path, bytes.NewReader(body))
 	if err != nil {
 		return nil, err
 	}
@@ -121,13 +125,20 @@ func AssetAction(ctx context.Context, b Binding, ch *model.Channel, action strin
 		// the provider-specific /api/v3/assets/ path used by Lingxi.
 		path = "/"
 	}
+	baseURL := ch.GetBaseURL()
+	if b.Provider == "ctyun" {
+		// Tianyi Cloud uses /v1 for generation endpoints, while its Ark-style
+		// asset Action API remains at the host root.
+		baseURL = strings.TrimSuffix(strings.TrimRight(baseURL, "/"), "/v1")
+		path = "/"
+	}
 	if b.Provider == "shujubao" {
 		path = "/v1/api/assets/"
 	}
 	if b.Provider == "sdgo" {
 		return nil, apiError(422, "unsupported_capability", "Independent material management is unavailable for this service")
 	}
-	data, err := callProvider(ctx, ch, http.MethodPost, path+"?Action="+url.QueryEscape(action)+"&Version="+APIVersion, payload, b.Provider == "shujubao")
+	data, err := callProviderBase(ctx, ch, baseURL, http.MethodPost, path+"?Action="+url.QueryEscape(action)+"&Version="+APIVersion, payload, b.Provider == "shujubao")
 	if err != nil {
 		return nil, err
 	}

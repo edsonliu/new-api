@@ -162,6 +162,34 @@
           ]
         }
       }
+    },
+    {
+      "name": "seedance-ctyun",
+      "channel_id": 12,
+      "provider": "ctyun",
+      "store_types": [
+        "Image",
+        "Video",
+        "Audio"
+      ],
+      "models": {
+        "doubao-seedance-2-0-260128": {
+          "upstream_model": "cdance2.0-0807",
+          "reference_types": ["Image", "Video", "Audio"]
+        },
+        "doubao-seedance-2-0-fast-260128": {
+          "upstream_model": "cdance2.0-fast-0807",
+          "reference_types": ["Image", "Video", "Audio"]
+        },
+        "doubao-seedance-2-0-mini-260615": {
+          "upstream_model": "cdance2.0-mini-0807",
+          "reference_types": ["Image", "Video", "Audio"]
+        },
+        "doubao-seedance-2-5-260628": {
+          "upstream_model": "cdance2.5-0807",
+          "reference_types": ["Image", "Video", "Audio"]
+        }
+      }
     }
   ]
 }

@@ -15,6 +15,11 @@ const VIDEO_MODELS = {
   "doubao-seedance-2-0-mini-260615": { resolutions: ["480p", "720p"], maxDuration: 15, videoInput: true },
   "doubao-seedance-2-5-260628": { resolutions: ["480p", "720p", "1080p"], maxDuration: 30, videoInput: true },
   "doubao-seedance-2-5-flash-261115": { resolutions: ["480p", "720p"], maxDuration: 30, videoInput: true },
+  "cdance2.0-0807": { resolutions: ["480p", "720p", "1080p", "4k"], maxDuration: 15, videoInput: true },
+  "cdance2.0-fast-0807": { resolutions: ["480p", "720p"], maxDuration: 15, videoInput: true },
+  "cdance2.0-mini-0807": { resolutions: ["480p", "720p"], maxDuration: 15, videoInput: true },
+  "cdance2.5-0807": { resolutions: ["480p", "720p", "1080p"], maxDuration: 30, videoInput: true },
+  "cdance2.0-0813": { resolutions: ["480p", "720p", "1080p"], maxDuration: 15, videoInput: true },
 };
 // Every Ark resolution tier; an endpoint ID reached through channel mapping
 // without a declared profile keeps them all and the longest Seedance duration.
@@ -337,7 +342,13 @@ function trimmed(value) {
 // Another New API gateway serves the Ark wire format only on this plugin's
 // prefixed native routes; Ark itself serves the unprefixed paths.
 function apiRoot(ctx) {
-  return ctx.baseUrl + (ctx.upstream && ctx.upstream.kind === "new_api" ? "/doubao" : "");
+  const base = String(ctx.baseUrl || "").replace(/\/$/, "");
+  if (base.endsWith("/v1")) return base;
+  return base + (ctx.upstream && ctx.upstream.kind === "new_api" ? "/doubao" : "");
+}
+
+function apiPath(ctx, path) {
+  return apiRoot(ctx) + (String(ctx.baseUrl || "").replace(/\/$/, "").endsWith("/v1") ? path.replace(/^\/api\/v3/, "") : path);
 }
 
 function objectValue(value, name) {
@@ -795,7 +806,7 @@ export function buildSubmitRequest(ctx) {
   if (imageTask(ctx)) {
     const converted = convertImage(ctx);
     return {
-      url: apiRoot(ctx) + "/api/v3/images/generations",
+      url: apiPath(ctx, "/api/v3/images/generations"),
       method: "POST",
       headers: { "Content-Type": "application/json", Accept: "application/json", Authorization: "Bearer " + ctx.apiKey },
       body: converted.body,
@@ -821,7 +832,7 @@ export function buildSubmitRequest(ctx) {
   if (seconds > 0 || seconds === -1) body.duration = seconds;
   body.model = ctx.upstreamModel || body.model;
   return {
-    url: apiRoot(ctx) + "/api/v3/contents/generations/tasks",
+    url: apiPath(ctx, "/api/v3/contents/generations/tasks"),
     method: "POST",
     headers: { "Content-Type": "application/json", Accept: "application/json", Authorization: "Bearer " + ctx.apiKey },
     body: body,
@@ -894,7 +905,7 @@ export function extractUsageOnSubmit(ctx, body) {
 
 export function buildQueryRequest(ctx) {
   return {
-    url: apiRoot(ctx) + "/api/v3/contents/generations/tasks/" + ctx.taskId,
+    url: apiPath(ctx, "/api/v3/contents/generations/tasks") + "/" + ctx.taskId,
     method: "GET",
     headers: { Accept: "application/json", "Content-Type": "application/json", Authorization: "Bearer " + ctx.apiKey },
   };

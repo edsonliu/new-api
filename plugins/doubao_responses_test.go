@@ -56,6 +56,26 @@ func TestDoubaoResponsesProtocol(t *testing.T) {
 	})
 }
 
+func TestDoubaoTianyiBaseURLUsesV1ArkRoutes(t *testing.T) {
+	_, plugin := newDoubaoPlugin(t)
+	value, err := plugin.Engine.Call(t.Context(), "buildSubmitRequest", map[string]any{
+		"upstreamModel": "cdance2.0-0807",
+		"model":         "doubao-seedance-2-0-260128",
+		"action":        "text_to_video",
+		"requestBody": map[string]any{
+			"model":    "doubao-seedance-2-0-260128",
+			"content": []any{map[string]any{"type": "text", "text": "a blue bird"}},
+			"duration": 4,
+		},
+		"baseUrl": "https://ai.ctaigw.cn/v1",
+		"apiKey":  "k",
+	})
+	require.NoError(t, err)
+	descriptor := alibabaObject(t, value)
+	assert.Equal(t, "https://ai.ctaigw.cn/v1/contents/generations/tasks", descriptor["url"])
+	assert.Equal(t, "cdance2.0-0807", descriptor["body"].(map[string]any)["model"])
+}
+
 func newDoubaoPlugin(t *testing.T) (*jsplugin.Registry, *jsplugin.LoadedPlugin) {
 	t.Helper()
 	source, err := builtinplugins.Source("doubao")
