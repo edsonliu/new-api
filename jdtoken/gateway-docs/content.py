@@ -222,6 +222,7 @@ section('视频 API', 'video-workflow', '视频任务流程', '先提交任务�
 <div class="flow" aria-label="视频任务流程"><span>创建任务</span><b>→</b><span>保存 task_id</span><b>→</b><span>轮询状态</span><b>→</b><span>下载视频</span></div>
 <p>Seedance 使用异步接口。创建响应中的 <code>id</code> 是本站任务 ID；后续查询和下载始终使用这个 ID。生成时间受模型和队列影响，不能将单次实测耗时当作服务时效承诺。</p>
 ''' + note('本站 Seedance 原生路径包含 <code>/doubao</code>：<code>/doubao/api/v3/contents/generations/tasks</code>。不要直接使用供应商文档中的根路径 <code>/api/v3/...</code>。') + '''
+<p>使用中国电信服务时，先按<a href="#ctyun">电信云 Seedance 接入</a>核对授权、模型和素材要求。</p>
 <p>2026-10-23 生产回归已完成：两个素材服务的十个管理 Action、素材引用生成、上传引用生成、任务列表与隐藏，以及 fast 取消。三条真实视频均完成查询、下载和解码；素材生成样本为 4 秒、480p。2026-10-24 已补充 standard mini 的图片、视频、音频入库与素材引用生成验收：图片＋音频、图片＋视频＋音频均通过本站生成，下载成品含非静音音轨。历史 mini 文生视频、Base64 首帧、公开参考视频及 2.5 草稿记录仍单独标注。</p>
 ''')
 
@@ -230,7 +231,7 @@ section('视频 API', 'video-models', 'Seedance 模型与参数', '使用本站�
     ['<code>doubao-seedance-2-0-fast-260128</code>', '480p / 720p', '4–15 秒或 -1', 'standard 图片＋视频＋音频素材 ID 生成通过，4 秒、480p；取消已实测'],
     [f'<code>{MINI}</code>', '480p / 720p', '4–15 秒或 -1', '4 秒、480p 普通视频通过；standard 图片＋音频、图片＋视频＋音频素材 ID 生成通过'],
     ['<code>doubao-seedance-2-5-260628</code>', '480p / 720p / 1080p', '4–30 秒或 -1', 'standard 图片＋视频＋音频素材 ID 正片生成通过，4 秒、480p；草稿有历史样本'],
-]) + '''<p>表格中的分辨率和时长来自当前适配能力声明，并不表示所有组合都已实测。<code>-1</code> 表示由模型选择时长；首次调用建议显式设置 4 秒和 480p。具体参数组合仍受上游约束。</p><p>分辨率是生成档位，最终编码宽高可能进行对齐。例如 2.0 mini 的一次 480p 样例实际为 864×496，以下载文件为准。</p>''')
+]) + '''<p><a href="#ctyun-models">电信云四个模型的实测组合</a>单独列出。表格中的分辨率和时长来自当前适配能力声明，并不表示所有组合都已实测。<code>-1</code> 表示由模型选择时长；首次调用建议显式设置 4 秒和 480p。具体参数组合仍受上游约束。</p><p>分辨率是生成档位，最终编码宽高可能进行对齐。例如 2.0 mini 的一次 480p 样例实际为 864×496，以下载文件为准。</p>''')
 
 video = {'model': MINI, 'content': [{'type': 'text', 'text': '一个白色与青绿色的小机器人站在蓝色山间草地上，轻轻挥手。镜头固定，动作自然，没有字幕。'}], 'duration': 4, 'resolution': '480p', 'ratio': '16:9', 'draft': False, 'generate_audio': False, 'watermark': False, 'execution_expires_after': 3600}
 section('视频 API', 'create-video', '创建视频任务', '从一条简短的文生视频请求开始。', '<div class="endpoint"><span class="method">POST</span><code>' + VIDEO + '</code></div>' + code('bash', curl(VIDEO, video)) + '''
@@ -239,6 +240,7 @@ section('视频 API', 'create-video', '创建视频任务', '从一条简短的�
 <h3 id="video-fields">常用请求字段</h3>
 ''' + table(['字段', '类型', '说明'], [
     ['model', 'string', '必填；本站公开的模型 ID。'],
+    ['seedance_service', 'string', '可选。指定能力查询返回的服务，例如 <a href="#ctyun">seedance-ctyun</a>。使用素材 ID 时，所选服务必须与素材所属服务一致。'],
     ['content', 'array', '必填；文本、图片等内容项。文本项使用 type=text 和 text。'],
     ['duration', 'integer', '按模型限制设置时长，或用 -1 让模型选择。'],
     ['resolution', 'string', '例如 480p、720p；受模型限制。'],
@@ -294,11 +296,12 @@ section('素材与上传', 'capabilities', '查询服务与模型能力', '先�
  ['<code>seedance-standard</code>', '2.0 mini / 2.0 / 2.0 fast / 2.5', '图片、视频、音频素材库；四个模型均可引用三类素材；签名上传仅图片/视频', '已启用；fast 实测取消成功'],
  ['<code>seedance-alternate</code>', '2.0', '图片、视频、音频素材库；2.0 音频 ID 生成已验证；签名上传仅图片/视频', '未启用'],
  ['<code>seedance-shujubao</code>', '2.0、fast、mini、2.5', '图片、视频、音频素材库；真人认证由独立能力开关控制', '以 capabilities 为准'],
+ ['<a href="#ctyun"><code>seedance-ctyun</code></a>', '2.0、fast、mini、2.5（需授权）', '图片、视频、音频均可入库和引用。签名上传仅支持图片和视频', '未启用'],
  ['<code>seedance-upload</code>', '2.0 mini', '临时上传流程；无独立素材库；当前上游模型不可用，见兼容说明', '未启用'],
-]) + """<p>截至 2026-10-27。下列服务是否启用以实时能力响应为准；均复用任务列表及终态本地隐藏。seedance-standard 的 2.5 draft、draft_upgrade、mov 已配置开放，具体组合的实测范围见兼容说明。verification=administrator_configured 表示管理员配置声明，不表示每个参数组合均已通过实测。storage_types 表示可入库类型，reference_types 表示该模型可用于生成的类型；upload.audio 单独表示本地音频上传。standard 四个模型及 alternate 2.0 允许音频素材 ID 引用，不代表音频文件直传开放。调用方应刷新能力列表，不能将类型固定为 Image/Video。以实时能力响应、令牌分组和模型权限为准；需要开通服务时联系管理员。</p>""")
+]) + """<p>上表列出部分服务。可用范围以当前令牌的实时能力响应为准。各服务均支持任务列表和终态本地隐藏。seedance-standard 的 2.5 draft、draft_upgrade、mov 已配置开放，具体组合的实测范围见兼容说明。verification=administrator_configured 表示管理员配置声明，不表示每个参数组合均已通过实测。storage_types 表示可入库类型，reference_types 表示该模型可用于生成的类型；upload.audio 单独表示本地音频上传。standard 四个模型及 alternate 2.0 允许音频素材 ID 引用，不代表音频文件直传开放。调用方应刷新能力列表，不能将类型固定为 Image/Video。以实时能力响应、令牌分组和模型权限为准；需要开通服务时联系管理员。</p>""")
 
 section('素材与上传', 'asset-mode', '素材库接入流程', '创建素材组 → 创建素材 → 等待 Active → 引用生成。', """
-<p>本站已提供独立素材库管理，支持图片、视频素材的创建、查询、更新、删除及分页；seedance-standard、seedance-alternate，以及启用后的 seedance-shujubao 支持音频 URL 入库和同样的管理操作。素材按用户隔离：同一用户的多个 API Key 共享素材，其他用户不可访问。API Key 还须具备所选服务的模型与分组权限。</p>
+<p>素材库支持图片、视频和音频的创建、查询、更新、删除及分页。音频通过公网 URL 入库，先确认所选服务的 <code>storage_types</code> 包含 <code>Audio</code>。<a href="#ctyun">电信云</a>等服务均使用下方十个 Action。素材按用户隔离：同一用户的多个 API Key 共享素材，其他用户不可访问。API Key 还须具备所选服务的模型与分组权限。</p>
 <ol><li>调用能力查询，选择 material_management=true 的服务。</li><li>创建 AIGC 素材组，保存本站 jdg_ 开头的组 ID。</li><li>通过公网 URL 或已完成上传的 UploadId 创建素材，保存 jda_ 开头的素材 ID。</li><li>轮询 GetAsset，确认 Status=Active 后，用 asset://jda_... 生成。</li></ol>
 """ + note('支持 AIGC 素材组；数据宝服务的真人认证另见下方专节，以 real_person_verification 能力为准。不提供跨账号复制或自动入库承诺。历史 image_source_mode=asset / video_source_mode=asset 属于渠道扩展，不能替代本站素材创建流程；不要据此预期任务结果返回可复用的本站素材 ID。') + """<p>旧的裸上游 asset:// ID 不能直接当作本站素材使用，需要通过本站接口重新创建。本站固定素材所属账号，禁止跨账号混用或自动重试到其他账号；账号凭据改变后可能需要重新入库。</p>""")
 
@@ -320,6 +323,61 @@ section('素材与上传', 'asset-api', '素材与素材组 API', '十个 Action
 <p>创建响应可能为 Processing，不能马上生成。通过 GetAsset 刷新至 Active；若 Result.Status=Failed，读取 Result.Error.Code / Result.Error.Message 定位失败原因，详见<a href="#asset-failure">素材查询失败详情</a>。URL 必须是公开可读的 HTTP(S) 地址，端口限 80/443；内网地址、本地路径、需登录页面不可用。不会透传跳过审核的参数。</p>
 <h3 id="asset-pagination">分页与响应</h3><p>成功响应统一包在 Result 内，并带 ResponseMetadata。列表支持 PageNumber（或 Page）、PageSize（默认 20，1–200）、NextToken（下一页数字字符串）。素材列表可加 GroupId / GroupIds（最多 100 个）、Status、AssetType、Service；组列表使用 Service 过滤。查询页码为 1–100000。</p>
 """ + code('json', json.dumps({'ResponseMetadata':{'RequestId':'REQUEST_ID','Action':'ListAssets','Version':'2024-01-01'},'Result':{'Items':[],'TotalCount':0,'PageNumber':1,'PageSize':20,'NextToken':'','StatusConsistency':'last_observed'}},indent=2)) + """<p>NextToken 为空表示末页。列表状态为缓存观察值，需要新状态时调用 GetAsset；生成前也会校验素材最新状态。列表不会导入或枚举历史共享上游账号中的其他素材。</p>""" + note('相同用户、同类资源、相同 Idempotency-Key 和相同请求可安全重试；同 Key 改参数返回 409。上游创建结果不确定时也会保留待确认状态并返回 409，请联系管理员核对，勿盲目换 Key 重复创建。视频生成接口不因此自动获得素材创建接口的幂等保证。'))
+
+CTYUN = 'seedance-ctyun'
+ct_image = {'type': 'image_url', 'role': 'reference_image', 'image_url': {'url': 'asset://jda_IMAGE_REPLACE'}}
+ct_prompt = '参考图片中的帆船外观，让小船在湖面上缓慢前行。'
+section('素材与上传', 'ctyun', '电信云 Seedance 接入', '中国电信服务仅向已授权的 API Key 开放。', """
+<p>先用实际调用的密钥<a href="#capabilities">查询服务能力</a>。在 <code>data</code> 中找到同一条记录，确认 <code>service</code> 为 <code>seedance-ctyun</code>，且 <code>model</code> 与目标模型完全一致。若没有匹配项，请核对密钥的分组和模型权限，或联系管理员开通。</p>
+<h3 id="ctyun-models">选择模型</h3>
+<p>以下为 2026-12-16 验证通过的 4 秒视频组合。请求使用本站模型 ID。</p>
+""" + table(['模型 ID', '输入与输出', '接口与分辨率'], [
+    [f'<code>{FULL}</code>', '文生视频，返回尾帧', '原生 v3 · 480p'],
+    ['<code>doubao-seedance-2-0-fast-260128</code>', '首帧和尾帧图片 ID', '原生 v3 · 480p'],
+    [f'<code>{MINI}</code>', '图片、视频、音频 ID 混合参考', '原生 v3 · 720p'],
+    [f'<code>{MINI}</code>', '图片 ID，返回尾帧', 'OpenAI · 480p'],
+    ['<code>doubao-seedance-2-5-260628</code>', '视频和音频 ID', '原生 v3 · 480p'],
+]) + """
+<h3 id="ctyun-text">只用文字生成</h3>
+<p>设置环境变量 <code>JDOTOKEN_API_KEY</code> 后即可提交。每次提交都会创建独立的计费任务。收到 <code>id</code> 后直接<a href="#ctyun-query">查询结果</a>。</p>
+""" + code('bash', curl(VIDEO, {
+    'model': FULL, 'seedance_service': CTYUN,
+    'content': [{'type': 'text', 'text': '日落时分，一艘绿色帆船缓缓驶过湖面，金色涟漪随风散开。'}],
+    'duration': 4, 'resolution': '480p', 'ratio': '16:9', 'return_last_frame': True, 'generate_audio': False,
+})) + """
+<h3 id="ctyun-assets">保存可复用的素材</h3>
+<p>直接传入公网 URL 可用于本次生成。电信云的 <code>automatic_ingestion=false</code>，任务结果不提供可复用的本站素材 ID。需要多次使用时，请先通过<a href="#asset-api">标准素材库 API</a> 入库。</p>
+<ol><li>创建素材组，保存 <code>Result.Id</code>（<code>jdg_…</code>）。已有电信云素材组时可跳过这一步。</li>
+<li>在该组内分别创建素材。每个新建操作都要替换示例中的幂等键。同一操作重试时保留原键和请求体。</li>
+<li>保存各素材的 <code>Result.Id</code>（<code>jda_…</code>），逐个调用 <code>GetAsset</code>。等待 <code>Result.Status=Active</code> 后再引用。若为 <code>Failed</code>，查看 <a href="#asset-failure">Result.Error</a>。</li></ol>
+""" + code('bash', curl(ASSETS.format('CreateAssetGroup'), {
+    'Service': CTYUN, 'Model': MINI, 'GroupType': 'AIGC', 'Name': '帆船项目',
+}, extra=' -H "Idempotency-Key: ctyun-group-001"')) + """
+<p>替换下方组 ID 和公网地址。图片、视频、音频分别使用 <code>Image</code>、<code>Video</code>、<code>Audio</code>。图片和视频也可<a href="#uploads">签名上传</a>，申请时填 <code>service=seedance-ctyun</code>，完成后用 <code>UploadId</code> 替代 <code>URL</code>。音频仅支持公网 URL。</p>
+""" + code('bash', curl(ASSETS.format('CreateAsset'), {
+    'GroupId': 'jdg_REPLACE', 'AssetType': 'Audio', 'Name': '湖面环境音', 'URL': 'https://your-domain.example/lake.wav',
+}, extra=' -H "Idempotency-Key: ctyun-audio-001"')) + code('bash', curl(ASSETS.format('GetAsset'), {'Id': 'jda_AUDIO_REPLACE'})) + """
+<h3 id="ctyun-generate">使用素材生成</h3>
+<p>以下两种方式任选其一。请替换所有 <code>jda_…</code> 占位值，确保素材均属于同一电信云服务账号。原生 v3 示例使用三种素材。</p>
+""" + code('bash', curl(VIDEO, {
+    'model': MINI, 'seedance_service': CTYUN, 'duration': 4, 'resolution': '720p', 'ratio': '16:9', 'generate_audio': True,
+    'content': [
+        {'type': 'text', 'text': ct_prompt + '参考视频的运镜，使用音频作为背景声。'}, ct_image,
+        {'type': 'video_url', 'role': 'reference_video', 'video_url': {'url': 'asset://jda_VIDEO_REPLACE'}},
+        {'type': 'audio_url', 'role': 'reference_audio', 'audio_url': {'url': 'asset://jda_AUDIO_REPLACE'}},
+    ],
+})) + """
+<p>OpenAI 兼容示例只需要一张已入库的图片。素材 ID 会固定所属服务。将参考内容、分辨率和尾帧选项放在 <code>metadata</code> 内。</p>
+""" + code('bash', curl('/v1/videos', {
+    'model': MINI, 'prompt': ct_prompt, 'seconds': 4,
+    'metadata': {'resolution': '480p', 'ratio': '16:9', 'generate_audio': False, 'return_last_frame': True, 'content': [ct_image]},
+})) + """
+<h3 id="ctyun-query">查询和下载</h3>
+<p>把创建响应的完整 <code>id</code> 保存为 <code>JDOTOKEN_TASK_ID</code>。两种方式均可通过<a href="#polling">原生 v3 查询</a>，无需等待 <code>upstream_task_id</code>。原生状态为 <code>succeeded</code> 时读取 <code>content.video_url</code> 和 <code>usage</code>，请求尾帧时查看 <code>content.last_frame_url</code>。OpenAI 查询对应的成功状态为 <code>completed</code>。</p>
+""" + code('bash', curl(VIDEO + '/$JDOTOKEN_TASK_ID')) + """
+<p>确认成功后，再下载 MP4 文件。</p>
+""" + code('bash', curl('/v1/videos/$JDOTOKEN_TASK_ID/content', extra=' --output result.mp4')) +
+    note('电信云未开放取消生成、上游删除、草稿及转正、MOV 输出和真人认证。任务结束后可在本站<a href="#hide-task">隐藏记录</a>。如遇素材创建结果未确认，请按<a href="#material-retry">重试说明</a>核对，避免重复创建。'))
 
 section('素材与上传', 'shujubao', '数据宝服务接入', '使用同一套 JDOTOKEN 素材接口，显式选择数据宝服务。', """
 <p>先查询 <code>GET /v1/seedance/capabilities</code>，确认令牌可见 <code>seedance-shujubao</code>。接口示例只适用于已经启用此服务的环境；未返回该服务时不要直接使用示例。模型名使用本站完整名称，不改成 seedance-2.0 等渠道别名。</p>
@@ -396,7 +454,7 @@ full_audio_openai = {**audio_openai,'model':FULL,'metadata':{**audio_openai['met
 section('素材与上传', 'audio-reference', '使用音频素材生成', '音频 URL 入库后，使用素材 ID 配合图片或视频生成。', """
 <p><strong>已验证并开放：seedance-standard 的 mini、2.0、2.0 fast、2.5，以及 seedance-alternate 的 2.0。</strong>2026-10-24 经本站原生接口验证图片＋音频，经 OpenAI 兼容接口验证图片＋视频＋音频：任务均完成，4 秒、480p 成品下载及完整解码通过，包含非静音 AAC 音轨。2026-10-26 已补充完整版 2.0：4 图＋2 音频＋1 视频，15 秒、720p、9:16 原生生成，以及图片＋双音频的 OpenAI 兼容生成均通过本站验证。同日补验 standard fast、2.5 的图片＋视频＋音频素材 ID 生成，以及 alternate 2.0 的图片＋音频素材 ID 生成，均为 4 秒、480p，成品含非静音音轨。纯音频单独生成未验收；seedance-upload 未开放音频素材库。</p>
 <p>先查询 capabilities：服务 storage_types 和所选模型 reference_types 均须包含 Audio。音频 URL 入库、音频 ID 生成、本地音频文件上传是三项独立能力；当前本地音频上传仍未开放。</p>
-<h3 id="audio-ingestion">1. 提交音频素材</h3><p>先按素材 API 示例在 seedance-standard 或 seedance-alternate 创建素材组。以下 URL 替换为可公开读取的有效 WAV 地址，GroupId 替换为本站 jdg_ ID；本轮已验证 WAV，不据此保证其他音频格式。相同逻辑创建重试保持请求与 Idempotency-Key 不变，新素材使用新的 Key。</p>
+<h3 id="audio-ingestion">1. 提交音频素材</h3><p>先在支持音频的目标服务创建素材组。下文生成示例默认指定 seedance-standard，电信云用户请使用<a href="#ctyun-generate">电信云混合参考示例</a>。以下 URL 替换为可公开读取的有效 WAV 地址，GroupId 替换为本站 jdg_ ID；本轮已验证 WAV，不据此保证其他音频格式。相同逻辑创建重试保持请求与 Idempotency-Key 不变，新素材使用新的 Key。</p>
 """ + code('bash', curl(ASSETS.format('CreateAsset'), {'GroupId':'jdg_REPLACE','AssetType':'Audio','Name':'参考音频','URL':'https://your-domain.example/reference.wav'}, extra=' -H "Idempotency-Key: audio-001"')) + code('bash', curl(ASSETS.format('GetAsset'), {'Id':'jda_AUDIO_REPLACE'})) + """
 <p>保存 CreateAsset 返回的 Result.Id。轮询 GetAsset，确认 Result.AssetType=Audio、Result.Status=Active，再使用 asset:// 加上该本站 ID。素材列表可用 AssetType=Audio 过滤；创建、查询、更新、列表、幂等及删除均已验证。</p>
 <h3 id="audio-native">2. 原生接口：图片＋音频</h3><p>替换下列图片与音频 ID。它们必须归属当前用户和同一服务账号，并均处于 Active。audio_url 是 content 中的素材项类型；generate_audio=true 请求输出带声音的视频，不能替代音频素材引用。</p>
@@ -411,10 +469,11 @@ section('视频 API', 'openai-video', 'OpenAI 视频接口', '使用 JSON 创建
 <p>上例为已验收的请求结构，请替换图片 URL。仅文生视频时移除 metadata.content，保留 prompt。通用任务创建也可用相同 JSON 提交至 POST /v1/tasks/doubao。</p>
 <h3 id="openai-video-query">查询 OpenAI 视频状态</h3>
 ''' + code('bash', curl('/v1/videos/$JDOTOKEN_TASK_ID')) + '''
-<p>此接口成功终态为 completed，生成中为 in_progress，与原生 v3 的 succeeded、running 不同。需要 usage、上游 ID、素材失败细节、尾帧或实际生成参数时，请用同一本站任务 ID 查询原生 v3 接口。</p>
-''' + table(['查询路径','响应特点'], [['<code>/doubao/api/v3/contents/generations/tasks/{id}</code>','完整原生任务对象；失败时可含 failure_detail，成功时含 content、usage 和 upstream_task_id。'],['<code>/v1/videos/{id}</code>','简化视频状态；未返回 failure_detail、usage 与 upstream_task_id。'],['<code>/v1/video/generations/{id}</code>','旧版查询可用，状态为 data.status=SUCCESS/FAILURE；原生对象在 data.data，失败详情在 data.data.failure_detail。缺少 SDGO 的同层 timing 等字段。'],['<code>/v1/tasks/{id}</code>','通用任务状态、进度、失败原因；产物使用 /artifacts 查询。']]) + '<p><strong>旧版 POST /v1/video/generations 当前不可用</strong>，会返回渠道选择错误；不要因旧版 GET 可以查询而推断旧版创建也可用。</p>')
+<p>此接口成功终态为 completed，生成中为 in_progress，与原生 v3 的 succeeded、running 不同。需要 usage、素材失败细节、尾帧或实际生成参数时，请用同一本站任务 ID 查询原生 v3 接口。</p>
+''' + table(['查询路径','响应特点'], [['<code>/doubao/api/v3/contents/generations/tasks/{id}</code>','成功时可读取 content 和 usage，失败时可含 failure_detail。upstream_task_id 为可选字段，电信云实测未返回。'],['<code>/v1/videos/{id}</code>','简化视频状态；未返回 failure_detail、usage 与 upstream_task_id。'],['<code>/v1/video/generations/{id}</code>','旧版查询可用，状态为 data.status=SUCCESS/FAILURE；原生对象在 data.data，失败详情在 data.data.failure_detail。缺少 SDGO 的同层 timing 等字段。'],['<code>/v1/tasks/{id}</code>','通用任务状态、进度、失败原因；产物使用 /artifacts 查询。']]) + '<p><strong>旧版 POST /v1/video/generations 当前不可用</strong>，会返回渠道选择错误；不要因旧版 GET 可以查询而推断旧版创建也可用。</p>')
 
 section('视频 API', 'polling', '查询任务与结果', '使用创建时保存的本站任务 ID。', '<div class="endpoint"><span class="method get">GET</span><code>' + VIDEO + '/{task_id}</code></div>' + code('bash', 'export JDOTOKEN_TASK_ID="task_替换为创建响应中的ID"\n' + curl(VIDEO+'/$JDOTOKEN_TASK_ID')) + '''
+<p>使用创建时返回的完整 <code>task_…</code> ID 查询和下载。<code>upstream_task_id</code> 为可选字段，缺少它不影响任务完成。请按 <code>status</code> 判断状态。</p>
 <p>建议每隔 5–10 秒查询一次；若限流，延长间隔。下方脚本只查询已有任务，最长等待 10 分钟，不会再次创建视频。</p>
 ''' + code('python', '''import json
 import os
@@ -464,7 +523,7 @@ section('视频 API', 'download', '下载视频与产物', '及时保存生成�
 <p>产物列表成功时返回 video，以及请求了尾帧时的 last_frame。content_url 是临时签名链接，可直接获取，需按敏感链接保管。也可用 Bearer Key 请求 /v1/tasks/{task_id}/artifacts/last_frame/content。本站下载代理依赖源文件可用性，不代表永久保存。</p>
 ''')
 
-section('视频 API', 'draft', '草稿预览', '仅 Seedance 2.5 支持草稿模式。', '''
+section('视频 API', 'draft', '草稿预览', '仅部分服务的 Seedance 2.5 支持草稿模式。电信云未开放。', '''
 <p><strong>mini 不支持草稿或草稿转正片。</strong>mini 的 draft=true 不受支持（历史插件返回 400，服务能力校验可返回 422）；不要将此模型限制误认为路径不支持。2.5 已实测通过 <code>draft=true</code>、<code>resolution=480p</code>、4 秒的草稿生成，并可正常查询和下载。草稿仍会计费。</p>
 ''' + code('bash', curl(VIDEO, {**video, 'model':'doubao-seedance-2-5-260628','draft':True})) + '''
 <p>使用与普通视频相同的查询和下载流程。草稿成功不表示正式成片会自动生成；草稿转正式视频属于另外的任务链路；当前已有参数兼容失败记录，尚无本站完整成功验收，不建议用于生产流程。不要在 mini 请求中引用 2.5 草稿 ID，否则会返回模型不匹配。</p>
@@ -474,7 +533,8 @@ section('视频 API', 'task-management', '任务列表、取消与隐藏', '列�
 <p>page 默认为 1（范围 1–100000），page_size 默认为 20（范围 1–200）。可用筛选：filter.task_ids（重复参数或逗号分隔，最多 100 个）、filter.model、filter.status、filter.service_tier。filter.status 使用 queued、running、succeeded、failed、cancelled、expired。按任务创建顺序排列（较早任务在前）。</p>
 """ + code('json', json.dumps({'items':[],'total':0,'page':1,'page_size':20},indent=2)) + """<p>上例是原生列表响应。OpenAI 路径返回 object=list、data、has_more、total；使用相同 page/page_size 参数，不代表完整实现 OpenAI SDK 的游标分页契约。不是其他视频厂商的通用任务列表。</p>
 <h3 id="cancel-task">取消未完成任务</h3>
-""" + code('bash', curl(VIDEO+'/$JDOTOKEN_TASK_ID',extra=' -X DELETE')) + table(['HTTP / 返回值', '含义'], [['200 / status=cancelled, deleted=false','确认已取消；通过原有任务结算流程处理。'],['202 / status=cancel_requested, deleted=false','已申请，尚未确认；继续查询任务。'],['409 / task_already_terminal','取消确认前任务已经结束；读取 task 或重新查询，不宣称已退款。'],['422 / 能力未启用','当前服务或模型不开放取消。'],['409 / 历史来源不足','旧任务缺少可靠账号来源，不能安全取消；仍可查询。']]) + """
+<p>电信云的 <code>task_cancel=false</code>，进行中不能取消。任务结束后可用 DELETE 在本站隐藏记录。请先下载需要保留的产物。</p>
+""" + code('bash', curl(VIDEO+'/$JDOTOKEN_TASK_ID',extra=' -X DELETE')) + table(['HTTP / 返回值', '含义'], [['200 / status=cancelled, deleted=false','确认已取消；通过原有任务结算流程处理。'],['202 / status=cancel_requested, deleted=false','已申请，尚未确认；继续查询任务。'],['409 / task_already_terminal','取消确认前任务已经结束；读取 task 或重新查询，不宣称已退款。'],['422 / cancel_unsupported','当前服务或模型不开放取消。'],['409 / 历史来源不足','旧任务缺少可靠账号来源，不能安全取消；仍可查询。']]) + """
 <p>仅能力查询 task_cancel=true 的服务允许取消，且任务需要保存可校验的提交账号来源。断开客户端不会取消任务；上游接受 DELETE 不等于确认取消。当前 seedance-standard 已启用，本轮 fast 实测确认取消并完成退款核对。</p>
 <h3 id="hide-task">隐藏已经结束的任务</h3><p>对成功、失败等终态任务发送同一个 DELETE 请求，响应如下。隐藏后本站单任务查询返回 404，列表不再显示。</p>
 """ + code('json', json.dumps({'id':'task_YOUR_TASK_ID','deleted':True,'upstream_deleted':False,'billing_records_retained':True},indent=2)) + note('这是本站隐藏记录与结果，不是上游物理文件删除。消费日志、账单和审计保留，隐藏操作不会退还已结算费用。GET /v1/videos/{id}/provenance 尚未开放；请用原生 usage 和控制台消费日志对账。'))
@@ -513,7 +573,9 @@ section('用量与排错', 'errors', '错误处理与限制', '先确认错误�
 ]) + '''<p>新增素材与上传接口的错误通常为 {"error":{"code":"错误码","message":"说明"}}；错误语言可能随请求设置变化，请优先依据 code 判断。以上是排查方向，不保证所有上游错误使用相同 HTTP 状态。限流、上下文长度、文件大小、并发和素材规则取决于账户、模型及上游，不存在适用于所有模型的统一数值。</p>
 <h3 id="audio-errors">音频与素材引用排错</h3>
 ''' + table(['错误码 / 表现','处理方式'], [
- ['422 unsupported_reference', '所选模型未开放该素材类型；确认 standard 四个模型或 alternate 2.0 的完整模型 ID，刷新 capabilities；素材须属于所选服务。'],
+ ['403 binding_unavailable', '用相同令牌查询 capabilities，核对服务、模型和分组权限。未授权时请联系管理员。'],
+ ['422 unsupported_reference', '核对该服务和模型的 reference_types。素材须属于所选服务。'],
+ ['502 upstream_unconfirmed / 409 creation_unconfirmed', '创建结果尚未确认。保留原请求和幂等键，查询素材组或素材列表。仍无法确认时提供请求 ID 联系支持，不要换键重复创建。'],
  ['422 reference_type_mismatch', '音频 ID 必须放在 audio_url 字段；不要放在 image_url 或 video_url。'],
  ['409 asset_not_active / asset_not_ready', '生成前调用 GetAsset，等待素材创建确认且 Status=Active。'],
  ['409 reference_account_conflict / account_changed', '核对素材与所选服务、账号；同一请求的素材必须属于同一服务账号，凭据变动后可能需要重新入库。'],
@@ -521,14 +583,15 @@ section('用量与排错', 'errors', '错误处理与限制', '先确认错误�
  ['客户端提示“仅支持 Image/Video”', '若请求尚未到达本站，更新调用方类型校验和能力缓存；Audio 入库与引用分开判断。'],
 ]) + '<h3 id="material-retry">素材并发与重试</h3><p>409 resource_busy 表示资源仍在处理，不等于审核失败。服务器会短暂等待资源锁，超时仍可能返回该错误及 Retry-After: 2。按响应头等待至少 2 秒并增加随机退避后，重试相同请求；创建操作保持原 Idempotency-Key。409 idempotency_conflict 应核对同 Key 的参数是否改变；creation_unconfirmed 表示上游创建结果待核对，不能当作 resource_busy 自动重复提交或换 Key。</p>')
 
-section('用量与排错', 'compatibility', '兼容范围与已知限制', '截至 2026-10-28：区分已实测、配置声明和未开放能力。', table(['能力', '状态 / 验证范围', '接入建议'], [
+section('用量与排错', 'compatibility', '兼容范围与已知限制', '各项记录按验证日期列示，当前可用范围请查询服务能力。', table(['能力', '状态 / 验证范围', '接入建议'], [
  ['Kling 4.0 新协议', '仅补充官方接口参考；本站尚未适配、未配置可灵渠道', '<a href="#kling4">查看官方格式与接入差异</a>；不能直接替换域名调用。'],
- ['素材与素材组十个 Action', '两个素材服务全部通过生产验证', '只管理本站当前用户素材，使用 jdg_ / jda_ ID。'],
+ ['<a href="#ctyun">电信云 Seedance</a>', '2026-12-16 验证四个模型、五条视频和三类素材', '仅授权用户可用。可隐藏终态任务，无法取消生成。'],
+ ['素材与素材组十个 Action', '含电信云在内的多个服务通过生产验证', '只管理本站当前用户素材，使用 jdg_ / jda_ ID。'],
  ['素材引用生成', 'standard：mini 图片+视频；alternate：2.0 图片，均已生成并下载', '4 秒、480p 的样本，不代表所有参数组合。'],
  ['签名上传 / 上传引用', 'PUT、确认、下载、HEAD、Range、权限及重复上传验证通过；upload 服务 mini 生成成功', '使用 upload:// 引用或另行入库；24 小时有效。'],
  ['任务列表 / 筛选 / 隐藏', '已通过生产验证', '使用原生 v3 或 /v1/videos；page/page_size 分页。'],
  ['取消任务', 'standard fast 实测确认取消、结算与退款核对通过', '其他配置支持模型以实时 task_cancel 为准；alternate / upload 未启用。'],
- ['原生 v3 / OpenAI JSON 创建与查询', '三类服务真实视频验收通过', '扩展参数放 metadata；素材和上传引用可固定服务。'],
+ ['原生 v3 / OpenAI JSON 创建与查询', '电信云等服务已验证生成及查询', '扩展参数放 metadata；素材和上传引用可固定服务。'],
  ['图片 URL、Base64 首帧、参考视频、历史 asset 模式', 'mini 历史样本已验证', '不代表自动生成或返回本站素材 ID。'],
  ['音频 URL 入库 / 素材 ID 引用', 'standard 四个模型均通过音频组合；alternate 2.0 图片＋音频通过。标准 2.0 另通过 15 秒/720p/4 图＋2 音频＋1 视频', '先入库并等待 Active；使用 audio_url / reference_audio；素材不可跨服务混用。'],
  ['seedance-upload 当前可用性', '2026-10-26：对应渠道四个 Seedance 模型均 503 model_not_found；素材接口 403 manju_gt_not_enabled', '需上游恢复账号权限；历史成功样本不代表当前可用。'],
@@ -548,6 +611,7 @@ section('用量与排错', 'compatibility', '兼容范围与已知限制', '截�
 ]) + '<p>素材权限隔离、幂等、上传重放拦截及取消结算均已验证。表中服务范围以能力查询为准；管理员配置声明不等于所有模型、素材与参数组合均已实测。</p>')
 
 section('用量与排错', 'changelog', '文档更新', '记录接口说明与验证范围的变化。', '''
+<h3 id="release-20261216-ctyun">2026-12-16 · 中国电信 Seedance</h3><p>新增<a href="#ctyun">电信云接入示例</a>，补充素材复用、任务隐藏和重试说明。查询任务请使用本站任务 ID，上游 ID 为可选字段。</p>
 <h3 id="release-20261028-kling4">2026-10-28 · Kling 4.0 官方接口参考</h3><ul><li>补充新版图生视频的 contents / settings / options、关键帧示例、按 ID 与游标查询。</li><li>明确与旧版可灵协议及 Seedance 素材库的区别；本站暂未开放，不宣称生成或计费验收通过。</li></ul><h3 id="release-20261027-shujubao">2026-10-27 · 数据宝适配说明</h3><ul><li>新增数据宝三类素材、四模型生成、真人认证会话与结果查询的接入说明。</li><li>数据宝服务已在正式环境开放；四模型三类素材 ID 生成通过，实际权限以实时能力响应为准。</li><li>明确本人活体认证待人工验收，以及不跨渠道混用素材的限制。</li></ul><h3 id="release-20261026-audio-matrix">2026-10-26 · 音频模型覆盖检查</h3><ul><li>补齐 standard fast、2.5 音频引用，以及 alternate 2.0 音频入库和引用。</li><li>新增三种通过本站实际成片验收的请求示例；保留素材账号隔离和本地音频直传限制。</li><li>说明 seedance-upload 上游账号素材权限阻断，未将受理或配置声明当作成功验收。</li></ul><h3 id="release-20261026-audio">2026-10-26 · 完整版 2.0 音频素材引用</h3><ul><li>standard 的完整版 2.0 新增 Audio 引用，mini 保持支持。</li><li>补充原生 15 秒、720p、9:16、多图片与双音频组合，以及 OpenAI 双音频示例。</li><li>更新模型能力、422 排查和已知限制；说明占位视频仍会作为参考发送。</li></ul><h3 id="release-20261024-audio">2026-10-24 · 音频素材入库与 mini 引用生成</h3><ul><li>更新 standard 的音频入库、mini 音频素材 ID 引用能力和实时能力响应示例。</li><li>新增 WAV URL 入库、图片＋音频及图片＋视频＋音频的原生/OpenAI 请求写法，标明实际验收入口。</li><li>补充 422 类型限制、Active 状态、跨服务引用与客户端类型缓存排查；保留本地音频直传未开放的限制。</li><li>补充 resource_busy 的 Retry-After 与同幂等 Key 重试说明。</li></ul><h3 id="release-20261023">2026-10-23 · 素材管理第一阶段上线</h3><ul><li>新增服务能力查询、素材与素材组十个 Action、幂等与用户归属说明。</li><li>新增本地签名上传、upload:// 与 asset:// 引用生成示例。</li><li>更新任务分页、筛选、取消与终态隐藏语义；移除这些接口尚未开放的旧结论。</li><li>按本轮生产回归更新各服务验证范围，区分配置声明和端到端实测。</li></ul><h3 id="release-20261012-verified">2026-10-12 · 实测更新</h3><ul><li>补充 mini OpenAI JSON、图片 / 视频 asset、Base64 首帧、尾帧和失败详情说明。</li><li>标注旧版创建、上传、列表、取消和对账的明确限制，新增协议响应差异。</li><li>修正下载命令，说明 metadata 参数写法、HEAD 和 MIME 兼容问题。</li><li>更新官方 Logo、公安备案信息与文档布局。</li></ul><h3 id="release-20261012">2026-10-12 · 首版</h3><ul><li>新增快速开始、鉴权、模型目录、对话与流式接入说明。</li><li>新增 Seedance 创建、图片参考、查询、下载与草稿示例。</li><li>根据真实任务记录标注 2.0 mini 与 2.5 的验证范围。</li><li>说明计费、重复提交风险及尚未开放的扩展能力。</li></ul>
-<p>最后核对日期：2026-10-28。模型与价格可能先于文档更新，以账户实时列表和控制台为准。</p>
+<p>电信云接入说明于 2026-12-16 核对。模型与价格可能先于文档更新，以账户实时列表和控制台为准。</p>
 ''')
